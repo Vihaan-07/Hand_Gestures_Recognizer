@@ -1,9 +1,20 @@
-import cv2
-import math
+import os
+os.environ['GLOG_minloglevel'] = '2'
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+import urllib.request
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
-import os
+import cv2
+
+# this url is the link to the pre made model that can recognize 7 predefined gestures only
+url = "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
+urllib.request.urlretrieve(url, "gesture_recognizer.task")
+
+# here, we create a GestureRecognizer object 
+base_options = python.BaseOptions(model_asset_path='gesture_recognizer.task')
+options = vision.GestureRecognizerOptions(base_options=base_options)
+recognizer = vision.GestureRecognizer.create_from_options(options)
 
 gesture_labels = [
     "left_point_up.jpg",
@@ -16,21 +27,16 @@ gesture_labels = [
     "right_victory.jpg",
 ]
 
-filepaths = [f"./assets/{label}" for label in gesture_labels]
+# here, we create an image object that stores the image that we have in a specific mediapipe supported format
+for label in gesture_labels:
+    image = mp.Image.create_from_file(f"./assets/{label}")
 
-DESIRED_HEIGHT = 480
-DESIRED_WIDTH = 480
+    result = recognizer.recognize(image)
 
-def resize_and_show(name, image):
-  h, w = image.shape[:2]
-  if h < w:
-    img = cv2.resize(image, (DESIRED_WIDTH, math.floor(h/(w/DESIRED_WIDTH))))
-  else:
-    img = cv2.resize(image, (math.floor(w/(h/DESIRED_HEIGHT)), DESIRED_HEIGHT))
-  cv2.imshow(name, img)
-  cv2.waitKey(0)  # waits for a keypress before continuing
-  cv2.destroyAllWindows()
-
-images = {name: cv2.imread(name) for name in filepaths}
-for name, image in images.items():
-    resize_and_show(name, image)
+    if result.gestures:
+        for i, gesture_list in enumerate(result.gestures):
+            top_gesture = gesture_list[0]
+            hand = result.handedness[i][0]
+            print(f"Hand: {hand.category_name}, Gesture: {top_gesture.category_name}, Confidence: {top_gesture.score:.2f}")
+    else:
+        print("No gesture detected")
