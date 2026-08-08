@@ -36,16 +36,38 @@ options = GestureRecognizerOptions(
 recognizer = GestureRecognizer.create_from_options(options)
 
 cap = cv2.VideoCapture(0)
+start_time = time.time()
+
 while cap.isOpened():
     ret, frame = cap.read()
     if not ret:
         print("Failed to grab frame")
         break
 
+    # this converts the live feed into a format that GestureRecognizer understands
+    rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+    
+    # this gives a timestamp to the frame
+    timestamp_ms = int((time.time() - start_time) * 1000)
+    
+    # the recognizer will try to recognize the frame at a given timestamp
+    recognizer.recognize_async(mp_image, timestamp_ms)
+    
+    # this block just prints the result onto the screen
+    if latest_result and latest_result.gestures:
+        for i, gesture_list in enumerate(latest_result.gestures):
+            top_gesture = gesture_list[0]
+            hand = latest_result.handedness[i][0].category_name
+            text = f"{hand}: {top_gesture.category_name} ({top_gesture.score:.2f})"
+            cv2.putText(frame, text, (20, 50 + i * 40), cv2.FONT_HERSHEY_SIMPLEX,
+                        1, (0, 255, 0), 2)
+            
     cv2.imshow("Webcam Test", frame)
-
+    
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
 cap.release()
 cv2.destroyAllWindows()
+recognizer.close()
