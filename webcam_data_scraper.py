@@ -3,7 +3,7 @@ import os
 import time
 
 # Folders for each letter
-LETTERS = ['A', 'B', 'C', 'L', 'Y']
+LETTERS = ['A', 'B', 'C', 'L', 'Y', "NONE"]
 DATASET_DIR = 'dataset'
 
 for letter in LETTERS:
@@ -11,7 +11,7 @@ for letter in LETTERS:
 
 cap = cv2.VideoCapture(0)
 
-print("Press a letter key (a, b, c, l, y) to capture 30 images for that letter.")
+print("Press a letter key (a, b, c, l, y, -) to capture 30 images for that letter.")
 print("Press 'q' to quit.")
 
 while cap.isOpened():
@@ -19,8 +19,9 @@ while cap.isOpened():
     if not ret:
         break
 
+    # this just puts the options for letters on the screen
     display_frame = frame.copy()
-    cv2.putText(display_frame, "Press A/B/C/L/Y to capture, Q to quit",
+    cv2.putText(display_frame, "Press A/B/C/L/Y/- to capture, Q to quit",
                 (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
     cv2.imshow("Data Collection", display_frame)
 
@@ -29,8 +30,10 @@ while cap.isOpened():
     if key == ord('q'):
         break
 
-    if chr(key).upper() in LETTERS:
+    if chr(key).upper() in LETTERS or chr(key).upper() == "-":
         letter = chr(key).upper()
+        if letter == "-":
+            letter = "NONE"
         folder = os.path.join(DATASET_DIR, letter)
 
         # Quick countdown so you have time to get in position
